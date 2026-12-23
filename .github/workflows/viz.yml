@@ -1,0 +1,18 @@
+name: Vízállás frissítése
+on:
+  schedule: [{cron: '17 4-20 * * *'}]
+  workflow_dispatch:
+  push: {paths: ['scripts/viz.mjs', '.github/workflows/viz.yml']}
+permissions: {contents: write}
+concurrency: viz
+jobs:
+  viz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node scripts/viz.mjs data/viz.json
+      - run: |
+          git config user.name viz-bot
+          git config user.email viz-bot@users.noreply.github.com
+          git add data/viz.json
+          git diff --cached --quiet || (git commit -m "Vízállás frissítve" && git pull --rebase && git push)
