@@ -1,7 +1,7 @@
 // Gyenge térerőnél is induljon: az oldal hálózatról jön, ha van, különben a mentett példányból.
-const C='pergess-10';
+const C='pergess-11';
 /* a térképadat előre lejön, így térerő nélkül is megvan */
-self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>Promise.all(['./','data/viz.json','icon.png',...["datac1","fdatc1","vdatc1","mdatc1","datac2","fdatc2","vdatc2","mdatc2","datac3","fdatc3","vdatc3","mdatc3","distc","arnyc"].map(n=>'m7/'+n+'.z')].map(n=>c.add(n).catch(()=>{})))))});
+self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>Promise.all(['./','data/viz.json','icon.png',...["datad1","fdatd1","vdatd1","mdatd1","datad2","fdatd2","vdatd2","mdatd2","datad3","fdatd3","vdatd3","mdatd3","distd","arnyd"].map(n=>'m7/'+n+'.z')].map(n=>c.add(n).catch(()=>{})))))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('pergess-')&&n!==C).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
   const save=r=>{if(r.ok){const k=r.clone();caches.open(C).then(c=>c.put(u.pathname,k))}return r},old=()=>caches.match(u.pathname);
