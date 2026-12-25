@@ -1,8 +1,9 @@
 // Gyenge térerőnél is induljon: az oldal hálózatról jön, ha van, különben a mentett példányból.
-const C='pergess-7';
-self.addEventListener('install',e=>self.skipWaiting());
+const C='pergess-8';
+/* a térképadat előre lejön, így térerő nélkül is megvan */
+self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>Promise.all(['./','data/viz.json','icon.png',...["data","fdat","vdat","mdat","dist","data1","fdat1","vdat1","mdat1","data2","fdat2","vdat2","mdat2","arny3"].map(n=>'m7/'+n+'.z')].map(n=>c.add(n).catch(()=>{})))))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('pergess-')&&n!==C).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
   const save=r=>{if(r.ok){const k=r.clone();caches.open(C).then(c=>c.put(u.pathname,k))}return r},old=()=>caches.match(u.pathname);
-  if(/\.(jpg|png)$|\/map\//.test(u.pathname)){e.respondWith(old().then(h=>h||fetch(e.request).then(save)));return}
+  if(/\.(jpg|png)$|\/m\d+\//.test(u.pathname)){e.respondWith(old().then(h=>h||fetch(e.request).then(save)));return}
   const t=new Promise((_,j)=>setTimeout(j,6000));e.respondWith(Promise.race([fetch(e.request).then(save),t]).catch(()=>old().then(h=>h||fetch(e.request))))});
