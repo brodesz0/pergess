@@ -122,9 +122,9 @@ const NZ=-32768,zv=v=>v===NZ?-999:v/100;const zAt=p=>{const i=Math.floor(p.x/M.c
 const zAny=p=>{const v=zAt(p);if(v>-900)return v;for(const m of others()){const q=conv(p,M,m);if(inM(m,q)){const u=zv(m.z[(q.y|0)*m.gw+(q.x|0)]);if(u>-900)return u}}return v};
 function cam(){const w=cv.clientWidth,h=cv.clientHeight,s=Math.sin,c=Math.cos,b=[s(C.yaw)*c(C.pit),s(C.pit),c(C.yaw)*c(C.pit)],R=[c(C.yaw),0,-s(C.yaw)],U=[-s(C.yaw)*s(C.pit),c(C.pit),-c(C.yaw)*s(C.pit)],y=(M.z0+M.z1)/2*exg(),E=[C.x+b[0]*C.d,y+b[1]*C.d,C.z+b[2]*C.d];return{b,R,U,E,w,h,A:w/h}}
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
-let KC=null;function S3(p){const k=KC||cam(),q=zAny(p),v=[(p.x-M.W/2)*M.mpp-k.E[0],(q<-900?M.z1:q)*exg()-k.E[1],(p.y-M.H/2)*M.mpp-k.E[2]],d=-dot(v,k.b);if(d<1)return[-9999,-9999];return[(dot(v,k.R)/(d*TF*k.A)+1)*k.w/2,(1-dot(v,k.U)/(d*TF))*k.h/2]}
-function pick3(x,y){const k=cam(),X=(x/k.w*2-1)*TF*k.A,Y=(1-y/k.h*2)*TF,d=[0,1,2].map(i=>-k.b[i]+k.R[i]*X+k.U[i]*Y),e=exg();if(d[1]>-.001)return null;const at=t=>({x:(k.E[0]+d[0]*t)/M.mpp+M.W/2,y:(k.E[2]+d[2]*t)/M.mpp+M.H/2}),a=(M.z1*e+1-k.E[1])/d[1],b=(Math.min(...[M.z0-1])*e*1.4-k.E[1])/d[1];
- for(let i=0;i<=900;i++){const t=a+(b-a)*i/900,p=at(t),z=zAny(p);if(z>-900&&k.E[1]+d[1]*t<=z*e)return p}return at(a)}
+let KC=null;function S3(p){const k=KC||cam(),q=zAny(p),v=[(p.x-M.W/2)*M.mpp-k.E[0],(q<-900?.7:q)*exg()-k.E[1],(p.y-M.H/2)*M.mpp-k.E[2]],d=-dot(v,k.b);if(d<1)return[-9999,-9999];return[(dot(v,k.R)/(d*TF*k.A)+1)*k.w/2,(1-dot(v,k.U)/(d*TF))*k.h/2]}
+function pick3(x,y){const k=cam(),X=(x/k.w*2-1)*TF*k.A,Y=(1-y/k.h*2)*TF,d=[0,1,2].map(i=>-k.b[i]+k.R[i]*X+k.U[i]*Y),e=exg();if(d[1]>-.001)return null;const at=t=>({x:(k.E[0]+d[0]*t)/M.mpp+M.W/2,y:(k.E[2]+d[2]*t)/M.mpp+M.H/2}),a=(Math.max(1,M.z1)*e+1-k.E[1])/d[1],b=(Math.min(...[M.z0-1])*e*1.4-k.E[1])/d[1];
+ for(let i=0;i<=900;i++){const t=a+(b-a)*i/900,p=at(t),z=zAny(p);if(k.E[1]+d[1]*t<=(z>-900?z:.7)*e)return p}return at(b)}
 /* ---- műhold: légifotó a partról, sík lapon a meder körül ---- */
 let satOn=ls.g('sat',true),SP=null;
 if(gl){const sh=(t,x)=>{const o=gl.createShader(t);gl.shaderSource(o,x);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o},P=gl.createProgram();
@@ -326,7 +326,9 @@ async function live(){const get=async u=>{const r=await fetch(u,{cache:'no-store
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&M)live()});setInterval(()=>{if(!document.hidden&&M)live()},15*6e4);
 /* ---- állapot ---- */
 let M=null,V={s:1,x:0,y:0},me=null,tap=null,mode='';
-const key=k=>M.id+'.'+k;
+const RK=BA?'baja':'gyor',EN=p=>[M.s.b[0]+p.x*M.mpp,M.s.b[3]-p.y*M.mpp],keep=()=>{ls.s('hely.'+RK,me&&EN(me));ls.s('pont.'+RK,tap&&EN(tap));ls.s('auto.'+RK,auto)};
+/* auto: a jelölt pontot az app teszi oda, ahová onnan dobni érdemes, ahol állsz. Saját koppintás után a tiéd marad, amíg odébb nem mész */
+let auto=false,from=null;
 ls.s('lvl','');$('cast').value=ls.g('cast',45);
 const lvl=()=>{const t=$('lvl').value.trim().replace(/−|–/,'-').replace(',','.');return t===''||isNaN(t)?null:+t};
 const add=()=>{const l=lvl();return l===null?0:(l-REF)/100};
@@ -354,6 +356,13 @@ function edges(){if(!me)return[];const R=+$('cast').value/M.mpp,o=[],st=Math.max
 function spots(){if(!me)return[];const R=+$('cast').value/M.mpp,r=[];for(const f of act){const o=[];for(let y=-R;y<=R;y+=2)for(let x=-R;x<=R;x+=2){if(x*x+y*y>R*R||x*x+y*y<16)continue;const p={x:me.x+x,y:me.y+y},d=dAt(p);if(d===null||d<.8||noGo(p))continue;const v=fAt(f,p.x|0,p.y|0);if(v>=6)o.push({...p,v,c:FISH[f][1]})}
  o.sort((a,b)=>b.v-a.v);const q=[];for(const p of o){if(q.length>1)break;if(q.every(t=>Math.hypot(t.x-p.x,t.y-p.y)*M.mpp>16))q.push(p)}r.push(...q)}return r}
 let ed=[];
+const home=()=>{if(!me)return M;const has=m=>{const p=conv(me,M,m);return inM(m,p)&&m.z[(p.y|0)*m.gw+(p.x|0)]>NZ};return[M,...others()].find(has)||[M,...others()].find(m=>inM(m,conv(me,M,m)))||M};
+function calcEd(){if(!me)return[];const o=M,h=home(),k=me;try{me=conv(k,o,h);return withM(h,()=>act.length?spots():edges()).map(q=>conv(q,h,o))}finally{me=k}}
+/* hova dobj innen: a legjobb karika, ha nincs, a dobótáv legmélyebb pontja, ha víz sincs, a legközelebbi víz */
+function aim(){if(!me)return;ed=calcEd();from=EN(me);auto=true;if(ed.length){tap={x:ed[0].x,y:ed[0].y};return}
+ const R=+$('cast').value;let b=null,n=null;for(let k=0;k<72;k++){const a=k*Math.PI/36;for(let d=6;d<=190;d+=3){if(d>R&&(b||n&&d>=n.d))break;const p={x:me.x+Math.cos(a)*d/M.mpp,y:me.y+Math.sin(a)*d/M.mpp},q=mAt(p);if(!q||q[0]<.3)continue;if(d<=R){const v=q[0]-(noGo(p)?99:0);if(!b||v>b.v+.05)b={p,v}}else{n={p,d};break}}}
+ tap=b?b.p:n?n.p:null}
+function moved2(){if(!me)return;if(!from){aim();return}const e=EN(me),D=Math.hypot(e[0]-from[0],e[1]-from[1]);if(D>(auto?5:30))aim()}
 /* ---- rajz ---- */
 const sat2=(t,w,h)=>{cx.save();cx.setTransform(Math.min(2,devicePixelRatio||1),0,0,Math.min(2,devicePixelRatio||1),0,0);cx.drawImage(t,0,0,w,h);cx.restore()};
 function draw(){follow();const r=Math.min(2,devicePixelRatio||1),w=cv.clientWidth,h=cv.clientHeight,W2=Math.round(w*r),H2=Math.round(h*r);if(cv.width!==W2||cv.height!==H2){cv.width=W2;cv.height=H2}
@@ -376,7 +385,7 @@ const fit=all=>{if(!all)return fly(me||M.at(...M.s.c),me?380:950);const w=cv.cli
 const zoom=(f,x=cv.clientWidth/2,y=cv.clientHeight/2)=>{if(D3){C.d=Math.max(25,Math.min(60000,C.d/f));draw();return}const s=Math.max(.012,Math.min(14,V.s*f));f=s/V.s;V.x=x-(x-V.x)*f;V.y=y-(y-V.y)*f;V.s=s;draw()};
 /* ---- adatlap ---- */
 const DIR=['észak','északkelet','kelet','délkelet','dél','délnyugat','nyugat','északnyugat'];
-function sheet(){if(shOn&&!arguments[0])setTimeout(sunText);if(tap&&!inM(M,tap)){const m=others().find(m=>inM(m,conv(tap,M,m)));if(m){const o=M;tap=conv(tap,o,m);if(me)me=conv(me,o,m);withM(m,()=>sheet(1));tap=conv(tap,m,o);if(me)me=conv(me,m,o);draw();return}tap=null}const nb=p=>p&&M.ban&&Math.hypot(p.x-M.ban.x,p.y-M.ban.y)*M.mpp<70,fb=isForb(tap)||nearF(me);$('ban').hidden=!(nb(me)||nb(tap)||fb);wrap.classList.toggle('b',!$('ban').hidden);$('ban').textContent=fb?'Itt most tilos horgászni. '+FB[fb][2]+'':'Itt tilos partról pergetni: az erőmű üzemvíz-befolyójánál, alatta és felette 50 m-en, egész évben. Csónakból 200 m-en belül tilos pergetni. A kör a befolyó szélességével együtt 68 m.';ed=act.length?spots():edges();$('castv').textContent=$('cast').value+' m';
+let sig='';function sheet(){if(auto&&me&&!arguments[0]){const g=[act,$('cast').value,$('lvl').value,FBon,cacheM.filter(Boolean).length].join('|');if(g!==sig){sig=g;aim()}}if(shOn&&!arguments[0])setTimeout(sunText);if(tap&&!inM(M,tap)){const m=others().find(m=>inM(m,conv(tap,M,m)));if(m){const o=M;tap=conv(tap,o,m);if(me)me=conv(me,o,m);withM(m,()=>sheet(1));tap=conv(tap,m,o);if(me)me=conv(me,m,o);ed=ed.map(q=>conv(q,m,o));draw();return}tap=null}const nb=p=>p&&M.ban&&Math.hypot(p.x-M.ban.x,p.y-M.ban.y)*M.mpp<70,fb=isForb(tap)||nearF(me);$('ban').hidden=!(nb(me)||nb(tap)||fb);wrap.classList.toggle('b',!$('ban').hidden);$('ban').textContent=fb?'Itt most tilos horgászni. '+FB[fb][2]+'':'Itt tilos partról pergetni: az erőmű üzemvíz-befolyójánál, alatta és felette 50 m-en, egész évben. Csónakból 200 m-en belül tilos pergetni. A kör a befolyó szélességével együtt 68 m.';ed=calcEd();$('castv').textContent=$('cast').value+' m';
  if(!tap){$('dep').textContent='–';$('shape').textContent='Koppints a vízre';$('where').textContent='';$('mat').textContent='';$('fs').hidden=true;$('vs').textContent='';$('tip').hidden=true;$('pfw').hidden=true;PR=null;if(!arguments[0])draw();return}
  const k=cell(tap),a=add();
  if(k<0){$('dep').textContent='–';$('shape').textContent='Itt nincs mért mélység'}
@@ -430,9 +439,9 @@ cv.onpointerup=e=>{const n=loc(e);if(pt.size===1&&moved<=7)hit(D3?pick3(...n):{x
 cv.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY<0?1.15:.87,...loc(e))},{passive:false});
 $('zi').onclick=()=>zoom(1.4);$('zo').onclick=()=>zoom(1/1.4);$('fit').onclick=()=>fit(1);
 const setMode=m=>{mode=mode===m?'':m;$('hand').classList.toggle('on',mode==='hand');};
-function hit(p){if(!p)return;if(!inM(M,p)||zAt(p)<-900)for(const m of others()){const q=conv(p,M,m);if(inM(m,q)&&m.z[(q.y|0)*m.gw+(q.x|0)]>NZ){use(m);p=q;break}}if(!inM(M,p))return;
- if(mode==='hand'){me=p;stop();ls.s(key('me'),me);setMode('hand');say('Rendben, innen mérem a távolságot.');sheet();return}
- tap=p;ls.s(key('tap'),tap);sheet()}
+function hit(p){if(!p)return;if(!inM(M,p)||zAt(p)<-900)for(const m of others()){const q=conv(p,M,m);if(inM(m,q)&&m.z[(q.y|0)*m.gw+(q.x|0)]>NZ){use(m);p=q;break}}if(!inM(M,p)){if(mode==='hand')say('Ez a pont a medertérképen kívül van.');return}
+ if(mode==='hand'){stop();me={x:p.x,y:p.y};aim();setMode('hand');say(tap?'Itt vagy. Innen számolom a dobást és a keresztmetszetet.':'Itt vagy, de 190 m-en belül nem látok vizet.');keep();sheet();return}
+ tap=p;auto=false;from=me&&EN(me);keep();sheet()}
 $('hand').onclick=()=>{setMode('hand');say(mode?'Koppints oda a térképen, ahol állsz.':'')};
 /* ---- GPS ---- */
 let watch=null;const stop=()=>{if(watch!==null)navigator.geolocation.clearWatch(watch);watch=null;$('gps').classList.remove('on')};
@@ -440,18 +449,18 @@ const gpsErr=e=>{stop();say(e.code===3?'A GPS most nem talált helyet. Próbáld
 $('gps').onclick=()=>{if(watch!==null){stop();return}if(!navigator.geolocation)return gpsErr({});
  $('gps').classList.add('on');say('Keresem a helyzeted…',0);let first=true;
  watch=navigator.geolocation.watchPosition(g=>{const p=fromLL(g.coords.latitude,g.coords.longitude);if(!inM(M,p)){const o=others().find(m=>inM(m,XYof(m,g.coords.latitude,g.coords.longitude)));if(o){use(o);const q=fromLL(g.coords.latitude,g.coords.longitude);p.x=q.x;p.y=q.y}else{stop();const c=met({x:M.W/2,y:M.H/2},p);say(`A térképen kívül vagy, a közepétől ${n1(Math.hypot(...c)/1000)} km-re. Ha másik szakaszon vagy, válts fent a Szakaszválasztóban.`,9000);return}}
-  me={...p,acc:g.coords.accuracy};if(first){V.x=cv.clientWidth/2-p.x*V.s;V.y=cv.clientHeight/2-p.y*V.s;C.x=(p.x-M.W/2)*M.mpp;C.z=(p.y-M.H/2)*M.mpp;C.d=260;first=false;say(`Megvagy, ±${Math.round(g.coords.accuracy)} m pontossággal.`)}sheet()},gpsErr,{enableHighAccuracy:true,timeout:20000,maximumAge:3000})};
+  me={x:p.x,y:p.y,acc:g.coords.accuracy};if(first)aim();else moved2();keep();if(first){V.x=cv.clientWidth/2-p.x*V.s;V.y=cv.clientHeight/2-p.y*V.s;C.x=(p.x-M.W/2)*M.mpp;C.z=(p.y-M.H/2)*M.mpp;C.d=260;first=false;say(`Megvagy, ±${Math.round(g.coords.accuracy)} m pontossággal.`)}sheet()},gpsErr,{enableHighAccuracy:true,timeout:20000,maximumAge:3000})};
 $('lvl').oninput=()=>{day=-1;setLevel();days();sheet()};$('cast').oninput=()=>{ls.s('cast',+$('cast').value);sheet()};
-const ro=new ResizeObserver(()=>{if(M){draw();if(tap&&me)prof()}});ro.observe(cv);
+const ro=new ResizeObserver(()=>{if(M){draw();if(tap)prof()}});ro.observe(cv);
 $('leg').innerHTML=MAT.slice(1).map(m=>`<span><i style="background:rgb(${m[1]})"></i>${m[0]}</span>`).join('');
 $('days').onchange=e=>{if(+e.target.value>=0)pick(+e.target.value)};
 $('sec').append(...GO.map((q,i)=>new Option(q[0],i)));$('sec').onchange=async e=>{const q=GO[+e.target.value];e.target.value=0;if(!M||q===GO[0])return;stop();try{if(q[1]&&!cacheM[q[3]||0])say('Térkép betöltése…',0);if(q[1]){await openMap(q[3]||0);fly(M.at(...q[1]),q[2]);$('msg').hidden=true}else fit(1)}catch(x){fail(x)}};
 /* a kamera a helyén marad, csak a viszonyítási térkép változik */
-function use(m){const o=M;if(o===m)return;if(o){const p=conv({x:C.x/o.mpp+o.W/2,y:C.z/o.mpp+o.H/2},o,m),w=cv.clientWidth,h=cv.clientHeight,v=conv({x:(w/2-V.x)/V.s,y:(h/2-V.y)/V.s},o,m);C.x=(p.x-m.W/2)*m.mpp;C.z=(p.y-m.H/2)*m.mpp;V.s*=m.mpp/o.mpp;V.x=w/2-v.x*V.s;V.y=h/2-v.y*V.s;if(tap)tap=conv(tap,o,m);if(me)me=conv(me,o,m);PS=[]}M=m;FW=m.gw>>1;FH=m.gh>>1}
+function use(m){const o=M;if(o===m)return;if(o){const p=conv({x:C.x/o.mpp+o.W/2,y:C.z/o.mpp+o.H/2},o,m),w=cv.clientWidth,h=cv.clientHeight,v=conv({x:(w/2-V.x)/V.s,y:(h/2-V.y)/V.s},o,m);C.x=(p.x-m.W/2)*m.mpp;C.z=(p.y-m.H/2)*m.mpp;V.s*=m.mpp/o.mpp;V.x=w/2-v.x*V.s;V.y=h/2-v.y*V.s;if(tap)tap=conv(tap,o,m);if(me)me=conv(me,o,m);ed=ed.map(q=>conv(q,o,m));PS=[]}M=m;FW=m.gw>>1;FH=m.gh>>1}
 /* ha a képernyő közepe átér a szomszéd térképre, az lesz az alap */
 function follow(){if(!M)return;const p=D3?{x:C.x/M.mpp+M.W/2,y:C.z/M.mpp+M.H/2}:{x:(cv.clientWidth/2-V.x)/V.s,y:(cv.clientHeight/2-V.y)/V.s};if(BA?inM(M,p):p.x>=0&&p.x<M.W)return;for(const m of others()){const q=conv(p,M,m);if(BA?inM(m,q):q.x>=0&&q.x<m.W){use(m);return}}}
-async function openMapBg(i){const m=await mosaic(i);if(!m.g&&G){withM(m,upload);texOf(m)}raf()}
-async function openMap(i){const m=await mosaic(i);if(!M){M=m;FW=M.gw>>1;FH=M.gh>>1;setFB();upload();tap=ls.g(key('tap'),M.at(...M.s.tap));me=ls.g(key('me'),null);setFish();loadSat()}else{if(!m.g&&G){withM(m,upload);texOf(m)}use(m)}}
+async function openMapBg(i){const m=await mosaic(i);if(!m.g&&G){withM(m,upload);texOf(m)}if(me||tap)sheet();raf()}
+async function openMap(i){const m=await mosaic(i);if(!M){M=m;FW=M.gw>>1;FH=M.gh>>1;setFB();upload();{const t=ls.g('pont.'+RK,null),h=ls.g('hely.'+RK,null);tap=t?M.at(...t):M.at(...M.s.tap);me=h&&M.at(...h);auto=!!me&&ls.g('auto.'+RK,false);from=me&&EN(me)}setFish();loadSat()}else{if(!m.g&&G){withM(m,upload);texOf(m)}use(m)}}
 if(/github\.io$/.test(location.hostname)&&'serviceWorker'in navigator)setTimeout(()=>navigator.serviceWorker.register('sw.js').catch(()=>{}),6000);
 const fail=e=>{console.error(e);say(typeof DecompressionStream==='undefined'?'A medertérképhez legalább iOS 16.4 kell.':'A medertérkép nem töltődött be. Nézd meg, van-e térerő, és nyisd meg újra.',0)};
 (async()=>{try{say('Térkép betöltése…',0);$('fish').hidden=!act.length;$('flowb').classList.toggle('on',flow);$('flowb').setAttribute('aria-pressed',flow);await Promise.all([loadDist(),openMap(RM[0])]);fit();pick(0);live();$('msg').hidden=true;[1,2].forEach(i=>setTimeout(async()=>{try{await openMapBg(RM[i])}catch(e){console.warn(e)}},1500+900*i))}catch(e){fail(e);return}if(!me)say('Koppints a mederre, és alul megmondom, hogyan pergess ott.',5000)})();
