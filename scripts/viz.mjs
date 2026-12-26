@@ -17,6 +17,10 @@ if(process.argv[1]?.endsWith('viz.mjs')){
   let old='';try{old=readFileSync(f,'utf8')}catch{}
   // a bajai sor hibája ne vigye magával a győrit
   const o=parse(h);try{o.baja=parse(h,'\\bBaja')}catch(e){console.warn(e.message);try{o.baja=JSON.parse(old).baja}catch{}}
+  // a mért reggeli értékekből gyűjti a múltat (10 nap), mert az oldal csak a mait adja meg
+  let e={};try{e=JSON.parse(old)}catch{}
+  const multat=(u,r)=>{if(!u)return;const m=new Map(r?.past||[]);if(r?.now?.t.endsWith('T07:00'))m.set(r.now.t.slice(0,10),r.now.v);const d=u.now.t.slice(0,10),k=new Date(Date.parse(d)-10*864e5).toISOString().slice(0,10);u.past=[...m].filter(q=>q[0]<d&&q[0]>=k).sort((a,b)=>a[0]<b[0]?-1:1)};
+  multat(o,e);multat(o.baja,e.baja);
   const s=JSON.stringify(o);
   if(old!==s){mkdirSync(f.replace(/\/[^/]*$/,''),{recursive:true});writeFileSync(f,s);console.log('Frissítve',s)}else console.log('Nincs változás');
 }
