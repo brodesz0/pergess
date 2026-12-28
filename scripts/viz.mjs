@@ -1,4 +1,4 @@
-// Letölti az Országos Vízjelző Szolgálat előrejelzéseit (Gönyű, Baja, Budapest, Tokaj, Tiszakeszi), és data/viz.json-ba menti.
+// Letölti az Országos Vízjelző Szolgálat előrejelzéseit (Gönyű, Baja, Budapest, Adony, Dunaújváros, Tokaj, Tiszakeszi), és data/viz.json-ba menti.
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 export function parse(html,nev='G\\S{1,8}ny\\S{1,8}'){
   const t=html.replace(/<[^>]*>/g,' ').replace(/&#177;|&plusmn;/g,'±').replace(/&nbsp;/g,' ').replace(/\s+/g,' ');
@@ -21,9 +21,9 @@ if(process.argv[1]?.endsWith('viz.mjs')){
   let e={};try{e=JSON.parse(old)}catch{}
   // az új szakaszok: ha egy sor vagy a tiszai oldal hibás, a régi érték marad
   let ti='';try{const q=await fetch('https://www.hydroinfo.hu/tables/tiselotH.html',{signal:AbortSignal.timeout(30000)});if(q.ok)ti=new TextDecoder('iso-8859-2').decode(await q.arrayBuffer())}catch(x){console.warn(x.message)}
-  for(const[k,t,n]of[['pest',h,'\\bBudapest'],['tokaj',ti,'\\bTokaj'],['csege',ti,'\\bTiszakeszi']])try{o[k]=parse(t,n)}catch(x){console.warn(x.message);if(e[k])o[k]=e[k]}
+  for(const[k,t,n]of[['pest',h,'\\bBudapest'],['ercsi',h,'\\bAdony'],['dunaujvaros',h,'\\bDuna\\S{1,8}jv\\S{1,8}ros'],['tokaj',ti,'\\bTokaj'],['csege',ti,'\\bTiszakeszi']])try{o[k]=parse(t,n)}catch(x){console.warn(x.message);if(e[k])o[k]=e[k]}
   const multat=(u,r)=>{if(!u)return;const m=new Map(r?.past||[]);if(r?.now?.t.endsWith('T07:00'))m.set(r.now.t.slice(0,10),r.now.v);const d=u.now.t.slice(0,10),k=new Date(Date.parse(d)-10*864e5).toISOString().slice(0,10);u.past=[...m].filter(q=>q[0]<d&&q[0]>=k).sort((a,b)=>a[0]<b[0]?-1:1)};
-  multat(o,e);for(const k of['baja','pest','tokaj','csege'])multat(o[k],e[k]);
+  multat(o,e);for(const k of['baja','pest','ercsi','dunaujvaros','tokaj','csege'])multat(o[k],e[k]);
   const s=JSON.stringify(o);
   if(old!==s){mkdirSync(f.replace(/\/[^/]*$/,''),{recursive:true});writeFileSync(f,s);console.log('Frissítve',s)}else console.log('Nincs változás');
 }
